@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Fitness Tracking System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: url("https://images.unsplash.com/photo-1554284126-aa88f22d8b74")
+                no-repeat center center fixed;
+    background-size: cover;
+}
+.overlay {
+    background: rgba(0,0,0,0.65);
+    min-height: 100vh;
+    padding: 40px 0;
+}
+.box {
+    width: 430px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+}
+.hidden { display: none; }
+h1, h2 { text-align: center; }
+input, button {
+    width: 100%;
+    padding: 10px;
+    margin: 6px 0;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+button {
+    background: #6a5acd;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+button:hover { background: #483d8b; }
+.card {
+    background: #f5f5f5;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+}
+ul { list-style: none; padding: 0; }
+ul li {
+    background: #e1e1e1;
+    padding: 8px;
+    margin-bottom: 5px;
+    border-radius: 5px;
+}
+.error { color: red; text-align: center; }
+</style>
+</head>
+
+<body>
+<div class="overlay">
+
+<!-- SIGN UP -->
+<div class="box" id="signupPage">
+    <h2>📝 Sign Up</h2>
+    <input id="newUser" placeholder="Create Username">
+    <input id="newPass" type="password" placeholder="Create Password">
+    <button onclick="signup()">Create Account</button>
+    <p style="text-align:center;">Already registered? <a href="#" onclick="showLogin()">Login</a></p>
+    <p class="error" id="signupError"></p>
+</div>
+
+<!-- LOGIN -->
+<div class="box hidden" id="loginPage">
+    <h2>🔐 Login</h2>
+    <input id="loginUser" placeholder="Username">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p class="error" id="loginError"></p>
+</div>
+
+<!-- MAIN APP -->
+<div class="box hidden" id="app">
+    <h1>🏋️ AI Fitness Tracker</h1>
+
+    <!-- SETTINGS -->
+    <div class="card">
+        <h2>⚙️ Change Password</h2>
+        <input id="oldPass" type="password" placeholder="Old Password">
+        <input id="newPassword" type="password" placeholder="New Password">
+        <button onclick="changePassword()">Update Password</button>
+        <p id="passMsg"></p>
+    </div>
+
+    <!-- WORKOUT -->
+    <div class="card">
+        <h2>Add Workout</h2>
+        <input id="workoutType" placeholder="Workout Type">
+        <input id="duration" type="number" placeholder="Duration (minutes)">
+        <input id="calories" type="number" placeholder="Calories Burned">
+        <button onclick="addWorkout()">Add Workout</button>
+    </div>
+
+    <!-- BMI -->
+    <div class="card">
+        <h2>BMI Calculator</h2>
+        <input id="height" type="number" placeholder="Height (cm)">
+        <input id="weight" type="number" placeholder="Weight (kg)">
+        <button onclick="calculateBMI()">Calculate BMI</button>
+        <p id="bmiResult"></p>
+    </div>
+
+    <!-- DIET -->
+    <div class="card">
+        <h2>🥗 Diet Plan</h2>
+        <ul>
+            <li>Breakfast: Oats / Eggs / Fruits</li>
+            <li>Lunch: Roti/Rice + Vegetables + Protein</li>
+            <li>Snack: Nuts / Yogurt</li>
+            <li>Dinner: any salad or a glass of milk </li>
+        </ul>
+    </div>
+
+    <!-- AI -->
+    <div class="card">
+        <h2>🤖 AI Fitness Suggestion</h2>
+        <button onclick="aiSuggestion()">Get Suggestion</button>
+        <p id="aiResult"></p>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="card">
+        <h2>Summary</h2>
+        <p>Total Workouts: <span id="totalWorkouts">0</span></p>
+        <p>Total Duration: <span id="totalDuration">0</span> mins</p>
+        <p>Total Calories: <span id="totalCalories">0</span> kcal</p>
+    </div>
+
+    <!-- CHART -->
+    <div class="card">
+        <h2>Calories Chart</h2>
+        <canvas id="calorieChart"></canvas>
+    </div>
+</div>
+
+</div>
+
+<script>
+let workouts = [];
+let totalDuration = 0;
+let totalCalories = 0;
+let chart;
+
+/* AUTH */
+function signup() {
+    if (!newUser.value || !newPass.value) {
+        signupError.textContent = "All fields required!";
+        return;
+    }
+    localStorage.setItem("username", newUser.value);
+    localStorage.setItem("password", newPass.value);
+    alert("Account created successfully!");
+    showLogin();
+}
+
+function login() {
+    if (
+        loginUser.value === localStorage.getItem("username") &&
+        loginPass.value === localStorage.getItem("password")
+    ) {
+        loginPage.classList.add("hidden");
+        app.classList.remove("hidden");
+    } else {
+        loginError.textContent = "Invalid credentials!";
+    }
+}
+
+function changePassword() {
+    if (oldPass.value === localStorage.getItem("password")) {
+        localStorage.setItem("password", newPassword.value);
+        passMsg.textContent = "Password updated successfully!";
+    } else {
+        passMsg.textContent = "Old password incorrect!";
+    }
+}
+
+function showLogin() {
+    signupPage.classList.add("hidden");
+    loginPage.classList.remove("hidden");
+}
+
+/* FITNESS */
+function addWorkout() {
+    workouts.push({ calories: Number(calories.value) });
+    totalDuration += Number(duration.value);
+    totalCalories += Number(calories.value);
+
+    totalWorkouts.textContent = workouts.length;
+    totalDuration.textContent = totalDuration;
+    totalCalories.textContent = totalCalories;
+
+    updateChart();
+}
+
+function calculateBMI() {
+    let bmi = (weight.value / ((height.value/100) ** 2)).toFixed(2);
+    bmiResult.textContent = "BMI: " + bmi;
+}
+
+function aiSuggestion() {
+    aiResult.textContent =
+        totalCalories < 300 ? "Increase workout intensity." :
+        totalCalories < 700 ? "Good consistency. Keep going!" :
+        "Excellent performance. Focus on recovery.";
+}
+
+function updateChart() {
+    if (chart) chart.destroy();
+    chart = new Chart(calorieChart, {
+        type: "bar",
+        data: {
+            labels: workouts.map((_, i) => "Workout " + (i+1)),
+            datasets: [{ label: "Calories", data: workouts.map(w => w.calories) }]
+        }
+    });
+}
+</script>
+
+</body>
+</html>
